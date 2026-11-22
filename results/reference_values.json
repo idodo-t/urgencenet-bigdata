@@ -1,0 +1,168 @@
+{
+  "n_events": 50000,
+  "n_facilities": 40,
+  "n_visits": 12281,
+  "status_counts": {
+    "ARRIVED": 12522,
+    "TRIAGED": 12520,
+    "CARE_STARTED": 12515,
+    "DISCHARGED": 10789,
+    "TRANSFERRED": 1654
+  },
+  "duplicates": 991,
+  "duplicate_rate_pct": 1.98,
+  "n_after_dedup": 49009,
+  "care_by_city": {
+    "Casablanca": 3407,
+    "Marrakech": 2803,
+    "Rabat": 2740,
+    "Tanger": 3565
+  },
+  "avg_wait_by_city": {
+    "Casablanca": 35.61,
+    "Marrakech": 36.84,
+    "Rabat": 36.37,
+    "Tanger": 37.26
+  },
+  "triaged_by_priority": {
+    "1": 884,
+    "2": 2210,
+    "3": 4350,
+    "4": 3173,
+    "5": 1903
+  },
+  "top5_facilities": [
+    [
+      "F-021",
+      1561
+    ],
+    [
+      "F-001",
+      1517
+    ],
+    [
+      "F-011",
+      1139
+    ],
+    [
+      "F-031",
+      1097
+    ],
+    [
+      "F-022",
+      675
+    ]
+  ],
+  "by_type_city": [
+    {
+      "city": "Casablanca",
+      "type": "CENTRE_SANTE",
+      "prises_en_charge": 198,
+      "delai_moyen": 32.64
+    },
+    {
+      "city": "Casablanca",
+      "type": "CHU",
+      "prises_en_charge": 1517,
+      "delai_moyen": 35.69
+    },
+    {
+      "city": "Casablanca",
+      "type": "CLINIQUE",
+      "prises_en_charge": 626,
+      "delai_moyen": 34.83
+    },
+    {
+      "city": "Casablanca",
+      "type": "HOPITAL_REGIONAL",
+      "prises_en_charge": 1066,
+      "delai_moyen": 36.49
+    },
+    {
+      "city": "Marrakech",
+      "type": "CENTRE_SANTE",
+      "prises_en_charge": 172,
+      "delai_moyen": 40.51
+    },
+    {
+      "city": "Marrakech",
+      "type": "CHU",
+      "prises_en_charge": 1097,
+      "delai_moyen": 37.34
+    },
+    {
+      "city": "Marrakech",
+      "type": "CLINIQUE",
+      "prises_en_charge": 315,
+      "delai_moyen": 33.66
+    },
+    {
+      "city": "Marrakech",
+      "type": "HOPITAL_REGIONAL",
+      "prises_en_charge": 1219,
+      "delai_moyen": 36.7
+    },
+    {
+      "city": "Rabat",
+      "type": "CENTRE_SANTE",
+      "prises_en_charge": 151,
+      "delai_moyen": 32.03
+    },
+    {
+      "city": "Rabat",
+      "type": "CHU",
+      "prises_en_charge": 1139,
+      "delai_moyen": 36.01
+    },
+    {
+      "city": "Rabat",
+      "type": "CLINIQUE",
+      "prises_en_charge": 620,
+      "delai_moyen": 35.8
+    },
+    {
+      "city": "Rabat",
+      "type": "HOPITAL_REGIONAL",
+      "prises_en_charge": 830,
+      "delai_moyen": 38.1
+    },
+    {
+      "city": "Tanger",
+      "type": "CENTRE_SANTE",
+      "prises_en_charge": 247,
+      "delai_moyen": 35.45
+    },
+    {
+      "city": "Tanger",
+      "type": "CHU",
+      "prises_en_charge": 1561,
+      "delai_moyen": 37.09
+    },
+    {
+      "city": "Tanger",
+      "type": "CLINIQUE",
+      "prises_en_charge": 489,
+      "delai_moyen": 35.4
+    },
+    {
+      "city": "Tanger",
+      "type": "HOPITAL_REGIONAL",
+      "prises_en_charge": 1268,
+      "delai_moyen": 38.55
+    }
+  ],
+  "wait_band_counts_raw": {
+    "court": 4935,
+    "moyen": 4377,
+    "long": 3203
+  },
+  "selfjoin_pairs": 12258,
+  "selfjoin_incoherent": 0,
+  "care_without_arrived": 0,
+  "transfers": 1654,
+  "transfer_to_unknown": 0,
+  "transfer_to_self": 0,
+  "cross_group_not_chu": 0,
+  "late_events_in_file_order": 2401,
+  "late_rate_pct": 4.8
+}

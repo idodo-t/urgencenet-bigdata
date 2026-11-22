@@ -1,0 +1,50 @@
+{
+  "care_started_by_city": {
+    "Casablanca": 3407,
+    "Marrakech": 2803,
+    "Tanger": 3565,
+    "Rabat": 2740
+  },
+  "avg_wait_by_city": {
+    "Casablanca": 35.61,
+    "Marrakech": 36.84,
+    "Tanger": 37.26,
+    "Rabat": 36.37
+  },
+  "triaged_by_priority": {
+    "4": 3173,
+    "2": 2210,
+    "1": 884,
+    "5": 1903,
+    "3": 4350
+  },
+  "top5_facilities": [
+    [
+      "F-021",
+      1561
+    ],
+    [
+      "F-001",
+      1517
+    ],
+    [
+      "F-011",
+      1139
+    ],
+    [
+      "F-031",
+      1097
+    ],
+    [
+      "F-022",
+      675
+    ]
+  ],
+  "rdd_avg_wait_runs_s": [
+    3.559716107999975,
+    2.9786097730000165,
+    2.825851127000078
+  ],
+  "rdd_avg_wait_median_s": 2.9786097730000165,
+  "rdd_full_part2_s": 43.9734883509999
+}
