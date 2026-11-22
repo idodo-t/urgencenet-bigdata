@@ -3,7 +3,7 @@
 Pipeline Big Data pour un réseau hospitalier fictif de 40 établissements : Kafka → Spark → MinIO (Bronze/Silver/Gold) → GraphX/GraphFrames.
 Ce dépôt correspond au **Jalon 1 (Parties 1, 2, 3 — batch)**. Les Parties 4 à 6 seront ajoutées au Jalon 2.
 
-Auteurs : Dodo Tahirou Abdoul Salam (5IASD6) et _[nom du binôme]_
+Auteur : Dodo Tahirou Abdoul Salam (5IASD6)
 
 ## Versions
 
@@ -12,7 +12,7 @@ Auteurs : Dodo Tahirou Abdoul Salam (5IASD6) et _[nom du binôme]_
 | Spark | 3.5.1 (Scala 2.12, Java 17), mode standalone : 1 Master + 2 Workers |
 | Python / PySpark | Python 3 de l'image `apache/spark:3.5.1-…-python3`, PySpark 3.5.1 |
 | Kafka | 3.7.0 (image `apache/kafka`, mode KRaft, sans ZooKeeper) |
-| MinIO | `minio/minio:latest` (S3), connecteur `hadoop-aws 3.3.4` + `aws-java-sdk-bundle 1.12.262` |
+| MinIO | `scnd/minio-mirror` (copie de l'image officielle MinIO 2025-09-07, S3), connecteur `hadoop-aws 3.3.4` + `aws-java-sdk-bundle 1.12.262` |
 
 ## Arborescence
 
@@ -43,16 +43,16 @@ docker compose up -d --build
 docker compose up minio-init
 
 # 4. Vérifier : Spark Master http://localhost:8080 (2 Workers ALIVE), MinIO http://localhost:9001 (minioadmin/minioadmin)
-docker run --rm --network urgencenet_default --entrypoint sh minio/mc \
-  -c "mc alias set local http://minio:9000 minioadmin minioadmin >/dev/null && mc ls --recursive local/lake/"
+docker compose run --rm minio-init     # re-depose les donnees et affiche mc ls --recursive local/lake/
 
-# 5. Exécuter les parties depuis le conteneur Jupyter (driver)
-docker compose exec jupyter python /workspace/spark_jobs/part1_cluster.py
-docker compose exec jupyter python /workspace/spark_jobs/part2_rdd.py
-docker compose exec jupyter python /workspace/spark_jobs/part3_dataframes.py | tee results/part3_console.log
+# 5. Exécuter les parties depuis le conteneur Jupyter (driver). Depuis PowerShell, définir d'abord :
+function runspark($f) { docker compose exec jupyter sh -c "PYTHONPATH=/opt/spark/python:`$(ls /opt/spark/python/lib/py4j-*-src.zip) python3 /workspace/spark_jobs/$f" }
+runspark part1_cluster.py
+runspark part2_rdd.py        # terminer le script précédent (Entrée) avant : il occupe les 4 coeurs
+runspark part3_dataframes.py
 ```
 
-Chaque script attend une touche à la fin pour laisser la Spark UI (http://localhost:4040) ouverte : c'est le moment de faire les captures (DAG, stages, onglet SQL).
+Chaque script attend une touche (Entrée) à la fin pour laisser la Spark UI (http://localhost:4040) ouverte : c'est le moment de faire les captures (DAG, stages, onglet SQL).
 Topic Kafka (créé automatiquement par `kafka-init`) : `docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe --topic urgences`.
 
 ## Vérifier les résultats
