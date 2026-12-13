@@ -1,4 +1,4 @@
-# UrgenceNet.ma - environnement Big Data (Jalon 1 : Parties 1 a 3)
+# UrgenceNet.ma - environnement Big Data (Parties 1 a 6)
 # Kafka (KRaft) + Spark 3.5.1 (1 Master + 2 Workers) + MinIO + Jupyter/PySpark
 #
 # Lancer :  docker compose up -d --build
