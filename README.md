@@ -1,4 +1,4 @@
-# UrgenceNet.ma — Pipeline Big Data (Écosystème Big Data 2, EMSI 5IASD)
+# UrgenceNet.ma 
 
 Pipeline Big Data pour un réseau hospitalier fictif de 40 établissements : Kafka → Spark → MinIO (Bronze/Silver/Gold) → GraphX/GraphFrames.
 Ce dépôt correspond au **Jalon 1 (Parties 1, 2, 3 — batch)**. Les Parties 4 à 6 seront ajoutées au Jalon 2.
