@@ -166,3 +166,13 @@ docker compose exec jupyter sh -c \
 - Le sink Delta Gold utilise un MERGE par cle de fenetre afin d'eviter les doublons lors d'un replay.
 - GraphFrames est execute en PySpark ; GraphX est execute en Scala dans `spark-shell`.
 - Données entièrement synthétiques ; identifiants patients pseudonymisés ; analyse pédagogique, pas de recommandation médicale.
+
+## Livrables finaux
+
+- `Rapport_Final_UrgenceNet.pdf` : rapport final de 10 pages, conforme à la limite du sujet.
+- `Rapport_Final_UrgenceNet.docx` : version modifiable du rapport.
+- `Presentation_UrgenceNet_Soutenance.pptx` : support de soutenance de 10 diapositives.
+- `Guide_Soutenance_UrgenceNet.docx` : trame orale minutée et questions/réponses de préparation.
+- `evidence/` : captures MinIO utilisées dans le rapport.
+
+Les captures Spark UI, micro-batches, `DESCRIBE HISTORY`, reprise Kafka et sorties détaillées GraphFrames/GraphX restent à joindre si elles sont exigées comme preuves visuelles par le sujet.
