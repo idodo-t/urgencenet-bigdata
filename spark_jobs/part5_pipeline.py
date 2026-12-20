@@ -26,7 +26,6 @@ raw = (spark.readStream.format("kafka")
        .option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP)
        .option("subscribe", KAFKA_TOPIC)
        .option("startingOffsets", "earliest")
-       .option("kafka.group.id", "urgencenet-part5")
        .option("failOnDataLoss", "false")
        .load())
 
@@ -63,8 +62,7 @@ silver_query = (enriched.writeStream
                 .trigger(processingTime="10 seconds")
                 .start())
 
-tumbling = (enriched.withWatermark("event_time", "10 minutes")
-            .filter(F.col("status").isin("ARRIVED", "CARE_STARTED"))
+tumbling = (enriched.filter(F.col("status").isin("ARRIVED", "CARE_STARTED"))
             .groupBy(F.window("event_time", "10 minutes"),
                      "facility_id", "city", "hospital_group")
             .agg(F.sum(F.when(F.col("status") == "ARRIVED", 1).otherwise(0)).alias("arrived_count"),
@@ -102,8 +100,7 @@ gold_query = (tumbling.writeStream
               .foreachBatch(write_gold)
               .start())
 
-sliding = (enriched.withWatermark("event_time", "10 minutes")
-           .filter(F.col("status") == "TRIAGED")
+sliding = (enriched.filter(F.col("status") == "TRIAGED")
            .groupBy(F.window("event_time", "10 minutes", "5 minutes"),
                     "facility_id", "city", "hospital_group")
            .agg(F.count("*").alias("triaged_count"),
@@ -118,8 +115,7 @@ sliding_query = (sliding.writeStream
                  .trigger(processingTime="10 seconds")
                  .start())
 
-session = (enriched.withWatermark("event_time", "10 minutes")
-           .filter(F.col("status") == "TRIAGED")
+session = (enriched.filter(F.col("status") == "TRIAGED")
            .groupBy(F.session_window("event_time", "5 minutes"), "desk_id")
            .agg(F.count("*").alias("triaged_count"),
                 F.min("event_time").alias("session_start"),

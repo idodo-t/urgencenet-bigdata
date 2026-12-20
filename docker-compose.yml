@@ -132,7 +132,7 @@ services:
     depends_on: [spark-master, minio-init, kafka-init]
     ports:
       - "8888:8888"
-      - "4040:4040"          # Spark UI de l'application en cours (DAG, stages)
+      - "4041:4040"          # Spark UI de l'application en cours (DAG, stages)
     environment:
       PYSPARK_PYTHON: python3
       PYSPARK_DRIVER_PYTHON: python3

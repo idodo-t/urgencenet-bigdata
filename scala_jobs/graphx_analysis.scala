@@ -34,40 +34,41 @@ val vertexData: RDD[(String, VertexData)] = facilityVertices.rdd.map { row =>
 def weightedPageRank(graph: Graph[VertexData, Long],
                      iterations: Int): RDD[(VertexId, Double)] = {
   val numVertices = graph.numVertices.toDouble
+  require(numVertices > 0.0, "PageRank requires at least one vertex")
   val outgoingWeight = graph.aggregateMessages[Double](
-    ctx => ctx.sendToSrc(ctx.attr.toDouble),
-    _ + _
-  )
-  val rankGraph = graph.mapVertices((_, _) => 1.0)
-    .outerJoinVertices(outgoingWeight) {
+    ctx => ctx.sendToSrc(ctx.attr.toDouble), _ + _).cache()
+  var ranks: RDD[(VertexId, Double)] = graph.vertices.mapValues(_ => 1.0 / numVertices).cache()
+
+  for (_ <- 0 until iterations) {
+    val danglingMass = ranks.leftOuterJoin(outgoingWeight)
+      .filter(_._2._2.isEmpty).values.map(_._1).sum()
+    val rankedGraph = graph.outerJoinVertices(ranks) {
+      case (_, _, rank) => rank.getOrElse(0.0)
+    }.outerJoinVertices(outgoingWeight) {
       case (_, rank, weight) => (rank, weight.getOrElse(0.0))
     }
-
-  val result = rankGraph.pregel(
-    0.0, iterations, EdgeDirection.Out)(
-    (id, attr, message) => {
-      val rank = 0.15 / numVertices + 0.85 * message
-      (rank, attr._2)
-    },
-    triplet => {
-      if (triplet.srcAttr._2 > 0.0) {
-        Iterator((triplet.dstId,
-          triplet.srcAttr._1 * triplet.attr.toDouble / triplet.srcAttr._2))
-      } else {
-        Iterator.empty
-      }
-    },
-    (a, b) => a + b
-  )
-  result.vertices.mapValues(_._1)
+    val contributions = rankedGraph.aggregateMessages[Double](
+      ctx => if (ctx.srcAttr._2 > 0.0) {
+        ctx.sendToDst(ctx.srcAttr._1 * ctx.attr.toDouble / ctx.srcAttr._2)
+      }, _ + _)
+    val baseRank = (0.15 + 0.85 * danglingMass) / numVertices
+    val nextRanks = graph.vertices.mapValues(_ => baseRank)
+      .leftOuterJoin(contributions)
+      .mapValues { case (base, incoming) => base + 0.85 * incoming.getOrElse(0.0) }
+      .cache()
+    ranks.unpersist(blocking = false)
+    ranks = nextRanks
+  }
+  outgoingWeight.unpersist(blocking = false)
+  ranks
 }
 
 val metricsSchema = StructType(Array(
   StructField("facility_id", StringType, nullable = false),
   StructField("hospital_group", StringType, nullable = false),
-  StructField("in_degree", IntegerType, nullable = false),
-  StructField("out_degree", IntegerType, nullable = false),
-  StructField("degree", IntegerType, nullable = false),
+  StructField("in_degree", LongType, nullable = false),
+  StructField("out_degree", LongType, nullable = false),
+  StructField("degree", LongType, nullable = false),
   StructField("component", LongType, nullable = false),
   StructField("page_rank", DoubleType, nullable = false)
 ))
@@ -98,15 +99,22 @@ for (group <- groups) {
   val components = graph.connectedComponents().vertices
   val pageRanks = weightedPageRank(graph, 20)
 
+  // Les arretes sont regroupees par paire avec leur poids (= nombre de transferts).
+  // Les inDegrees/outDegrees natifs comptent les voisins, pas les transferts paralleles.
+  val weightedInDegrees = graph.aggregateMessages[Long](
+    ctx => ctx.sendToDst(ctx.attr), _ + _)
+  val weightedOutDegrees = graph.aggregateMessages[Long](
+    ctx => ctx.sendToSrc(ctx.attr), _ + _)
+
   val withIn = graph.vertices
     .mapValues(v => (v.id, v.hospital_group))
-    .leftOuterJoin(graph.inDegrees)
+    .leftOuterJoin(weightedInDegrees)
     .mapValues { case ((id, hg), degree) =>
-      (id, hg, degree.getOrElse(0))
+      (id, hg, degree.getOrElse(0L))
     }
-  val withOut = withIn.leftOuterJoin(graph.outDegrees)
+  val withOut = withIn.leftOuterJoin(weightedOutDegrees)
     .mapValues { case ((id, hg, inD), degree) =>
-      (id, hg, inD, degree.getOrElse(0))
+      (id, hg, inD, degree.getOrElse(0L))
     }
   val withComponent = withOut.leftOuterJoin(components)
     .mapValues { case ((id, hg, inD, outD), component) =>

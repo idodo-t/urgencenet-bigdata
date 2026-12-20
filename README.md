@@ -1,5 +1,7 @@
 # UrgenceNet.ma 
 
+Etudiant : Abdoul Salam DODO TAHIROU 5IASD6-G2 EMSI Rabat
+
 Pipeline Big Data pour un réseau hospitalier fictif de 40 établissements : Kafka → Spark → MinIO (Bronze/Silver/Gold) → GraphX/GraphFrames.
 Ce dépôt couvre les **six parties** : batch (1 à 3), streaming/production (4 à 5)
 et analyse de graphes (6).
@@ -60,7 +62,7 @@ runspark part2_rdd.py        # terminer le script précédent (Entrée) avant : 
 runspark part3_dataframes.py
 ```
 
-Chaque script attend une touche (Entrée) à la fin pour laisser la Spark UI (http://localhost:4040) ouverte : c'est le moment de faire les captures (DAG, stages, onglet SQL).
+Chaque script attend une touche (Entrée) à la fin pour laisser la Spark UI (http://localhost:4041) ouverte : c'est le moment de faire les captures (DAG, stages, onglet SQL).
 Topic Kafka (créé automatiquement par `kafka-init`) : `docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe --topic urgences`.
 
 ## Jalon 2 : streaming, production et graphes
@@ -82,7 +84,9 @@ runspark part6_graphframes.py
 Les scripts Partie 4 et 5 utilisent les packages Maven resolves automatiquement
 par Spark (`spark-sql-kafka-0-10_2.12:3.5.1` et `delta-spark_2.12:3.2.1`).
 Le script GraphFrames utilise `graphframes:graphframes:0.8.4-spark3.5-s_2.12`
-depuis `repos.spark-packages.org`.
+depuis `repos.spark-packages.org` et le wrapper Python `graphframes==0.6`, installe
+dans l'image Docker. Le jar seul ne rend pas `from graphframes import GraphFrame`
+disponible en Python.
 
 Pour GraphX, lancer le script Scala dans le conteneur Jupyter :
 
@@ -96,6 +100,12 @@ docker compose exec jupyter sh -c \
    -i /workspace/scala_jobs/graphx_analysis.scala"
 ```
 
+Les degres GraphFrames et GraphX sont calcules sur les transferts internes au meme
+groupe hospitalier, pour comparer le meme sous-graphe. GraphX regroupe les arretes
+par paire et conserve le nombre de transferts comme poids; ses degres sont donc
+ponderes pour correspondre au nombre d'evenements compte par GraphFrames. Les
+transferts inter-groupes sont controles et analyses separement.
+
 Une fois les sorties GraphFrames et GraphX disponibles, comparer les degres :
 
 ```bash
@@ -105,11 +115,15 @@ runspark part6_compare.py
 ### Reprise Kafka et preuves
 
 La Partie 5 conserve les checkpoints sous `s3a://lake/checkpoints/part5_silver`
-et `part5_gold`. Pour verifier les offsets avec le consumer group configure :
+et `part5_gold`. Spark Structured Streaming conserve ses offsets dans ces checkpoints
+(`offsets/`), pas dans les offsets valides d'un consumer group Kafka. Les requetes
+Silver, Gold, sliding et session restent ainsi independantes. La preuve de reprise est
+la reprise du checkpoint et ses fichiers `offsets/` et `commits/`. La commande suivante
+inspecte les groupes Kafka qui ont des offsets commis :
 
 ```bash
 docker compose exec kafka /opt/kafka/bin/kafka-consumer-groups.sh \
-  --bootstrap-server kafka:9092 --group urgencenet-part5 --describe
+  --bootstrap-server kafka:9092 --list
 ```
 
 Pour afficher la table Delta Gold et son historique :
@@ -139,7 +153,7 @@ docker compose exec jupyter sh -c \
 - `mc ls --recursive local/lake/` (bronze, silver, gold)
 - Console des micro-batches Partie 4 et sorties des fenetres Partie 5
 - `DESCRIBE HISTORY` sur `lake/gold/kpi_facility_10min`
-- `kafka-consumer-groups.sh --describe --group urgencenet-part5`
+- `kafka-consumer-groups.sh --list` et les checkpoints Structured Streaming
 - GraphFrames : sommets, arêtes, motifs, degres, composantes et anomalies
 - GraphX : degres, composantes, PageRank pondéré par groupe
 - Comparaison GraphFrames / GraphX et visualisation `results/graph_subgraph.png`

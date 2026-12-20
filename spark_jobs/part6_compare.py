@@ -30,6 +30,8 @@ comparison = (gf.join(gx, "facility_id", "inner")
 comparison.write.mode("overwrite").partitionBy("hospital_group").parquet(
     GRAPH_COMPARISON)
 comparison.orderBy("facility_id").show(40, truncate=False)
-print("Ecart de degres :", comparison.filter(
-    ~(F.col("in_degree_equal") & F.col("out_degree_equal"))).count())
+print("Etablissements compares :", comparison.count())
+for metric in ("in_degree_equal", "out_degree_equal", "degree_equal"):
+    print(f"Etablissements avec ecart ({metric}) :",
+          comparison.filter(~F.col(metric)).count())
 spark.stop()

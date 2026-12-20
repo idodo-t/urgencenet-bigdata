@@ -147,7 +147,12 @@ edges = (edge_columns(admitted)
 
 graph = GraphFrame(vertices, edges)
 print("Sommets :", vertices.count(), "Arêtes :", edges.count())
-print("Types sommets :", vertices.groupBy("vertex_type").count().collect())
+print("Sommets par groupe et type :")
+vertices.groupBy("hospital_group", "vertex_type").count().orderBy(
+    "hospital_group", "vertex_type").show(100, truncate=False)
+print("Aretes par groupe source et type :")
+edges.groupBy("hospital_group", "edge_type").count().orderBy(
+    "hospital_group", "edge_type").show(100, truncate=False)
 
 # --- Motifs GraphFrames
 chain = (graph.find("(a)-[e1]->(b); (b)-[e2]->(c)")
@@ -189,7 +194,14 @@ multi_facility.write.mode("overwrite").partitionBy("hospital_group").parquet(
 
 # --- Degres et composantes connexes sur le sous-graphe etablissements -> etablissements
 transfer_edges = edges.filter(F.col("edge_type") == "TRANSFERRED_TO")
-facility_graph = GraphFrame(facility_vertices, transfer_edges)
+intra_group_transfer_edges = transfer_edges.filter(
+    F.col("src_hospital_group") == F.col("dst_hospital_group"))
+print("Transferts par groupe source, groupe destination et type destination :")
+transfer_edges.groupBy("src_hospital_group", "dst_hospital_group", "dst_type").count().orderBy(
+    "src_hospital_group", "dst_hospital_group", "dst_type").show(100, truncate=False)
+
+# GraphX construit les degres et composantes sur un sous-graphe par groupe.
+facility_graph = GraphFrame(facility_vertices, intra_group_transfer_edges)
 in_degrees = facility_graph.inDegrees
 out_degrees = facility_graph.outDegrees
 components = facility_graph.connectedComponents().select("id", "component")
@@ -220,14 +232,17 @@ invalid_cross = transfer_edges.filter(
     (F.col("src_hospital_group") != F.col("dst_hospital_group")) &
     (F.col("dst_type") != "CHU"))
 
-high_transfer_patients = (transfer_edges.groupBy("patient_id")
-                          .agg(F.count("*").alias("transfer_count"))
-                          .filter(F.col("transfer_count") >= 4)
+high_transfer_counts = (transfer_edges.groupBy("patient_id")
+                        .agg(F.count("*").alias("transfer_count"))
+                        .filter(F.col("transfer_count") >= 4))
+high_transfer_patients = (high_transfer_counts
+                          .join(transfer_edges.select("patient_id", "src_hospital_group").distinct(),
+                                "patient_id", "inner")
                           .select(F.lit("TRANSFER_COUNT>=4").alias("rule"),
                                   F.col("patient_id").alias("record_id"),
                                   F.concat(F.lit("transferts="),
                                            F.col("transfer_count")).alias("details"),
-                                  F.lit(None).alias("hospital_group")))
+                                  F.col("src_hospital_group").alias("hospital_group")))
 
 received = (transfer_edges.groupBy("dst", "dst_hospital_group")
             .agg(F.count("*").alias("received_count")))
